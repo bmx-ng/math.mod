@@ -34,9 +34,20 @@ matrices, and some operations, like extracting a specific axis of rotation, can 
 However, the benefits of using quaternions often outweigh these drawbacks, making them a popular choice
 for many 3D applications, including computer graphics and game development.
 
-In the following sections, we'll explore how to use the `SQuatD`, `SQuatF`, and `SQuatI` structs provided
-by the `math.quaternion` module in BlitzMax to work with quaternions, and how they can be applied to various
-rotation tasks.
+Use `SQuatF` for single-precision rotations or `SQuatD` for double precision.
+A unit quaternion usually has fractional components, even for a rotation of
+90 degrees. When migrating integer components, convert them before normalising.
+For discrete rotations, snap the angle in degrees before creating the quaternion.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Quaternion
+
+Local turn:SQuatD = SQuatD.CreateFromEuler(New SVec3D(0, 90, 0))
+Print turn.y  ' Approximately 0.707107
+Print turn.w  ' Approximately 0.707107
+```
 
 ### Euler Angles
 Euler angles are a set of three angles that describe the orientation of an object in

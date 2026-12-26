@@ -1,0 +1,70 @@
+Math.CurveIO saves Math.Curves data as versioned JSON. Import it in a command-line tool,
+game or editor when you need persistence. Only the optional I/O module requires Text.JSON.
+
+Run this example in a writable directory. It creates or replaces position.json and
+animation.json. Both calls to Evaluate print 50.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.CurveIO
+
+Local track:TKeyframeCurve = New TKeyframeCurve([New SCurveKey(0,10),New SCurveKey(2,90)])
+SaveKeyframeCurve(track,"position.json")
+Local loaded:TKeyframeCurve = LoadKeyframeCurve("position.json")
+Print loaded.Evaluate(1)
+
+Local channels:TCurveChannel[] = [New TCurveChannel("Position",loaded,$dc5353)]
+SaveAnimationSet(channels,"animation.json")
+Local restored:TCurveChannel[] = LoadAnimationSet("animation.json")
+Print restored[0].curve.Evaluate(1)
+```
+
+Use #SaveBezierEasing and #LoadBezierEasing for SBezierEasing. Each Save and Load pair
+accepts a path or BRL.Stream stream. Use the corresponding Encode and Decode functions
+to work with JSON strings in memory. Malformed documents throw a String. File access
+errors propagate as stream exceptions. Encoding completes before opening the destination
+for writing. Writes go directly to the destination. If a failed save must leave the previous file
+intact, save to a temporary file first and replace the original after a successful write.
+
+## Choosing what to store
+
+Use a curve for a single animated value. Use an animation set for related values
+such as X and Y. Sample each channel at the same time, even if their keys fall at
+different times. Use an easing when you only need a mapping from elapsed time to
+progress. For example, to include a timing function in an application preference:
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.CurveIO
+
+Local timing:SBezierEasing = New SBezierEasing(0.25, 0.1, 0.25, 1)
+Local json:String = EncodeBezierEasing(timing)
+Local restored:SBezierEasing = DecodeBezierEasing(json)
+Print restored.Evaluate(0.5)  ' About 0.8024
+```
+
+## Format versions
+
+Curves and animation sets use version 3. Each key requires numeric inWeight and
+outWeight fractions from 0 to 1. Version 1 and 2 documents load with both weights
+set to one third. Since version 2 each object containing keys also requires
+preInfinity and postInfinity. Each accepts constant, linear, cycle, cycleWithOffset
+or oscillate. Version 1 curves and sets still load with constant extrapolation.
+Easings continue to use version 1.
+
+The root object contains format "Math.Curves", an integer version and a kind.
+
+* "curve" contains a non-empty keys array in strictly increasing time order.
+* "animation" contains a non-empty channels array in playback channel order. Each
+  channel has a unique case-sensitive non-blank name without NUL, a signed 32-bit
+  color and its own keys array. Times share the same origin and retain their original units.
+* "easing" contains x1, y1, x2 and y2. Both x coordinates must be in the range 0 to 1.
+
+Every key has numeric time, value, inSlope and outSlope, an interpolation
+(linear, step, stepNext or hermite) and a tangent mode in tangent
+(free, linked, flat, auto or clampedAuto). Output uses 17 significant digits for doubles.
+Math.Curves applies its usual tangent rules on load, including recalculating automatic
+slopes. Unknown modes, missing fields, duplicate JSON keys and unsupported versions
+are rejected. Editor selection, viewport, visibility and transport state stay with the UI.

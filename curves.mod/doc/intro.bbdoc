@@ -1,0 +1,183 @@
+Math.Curves provides double-precision easing, cubic Bézier segments and scalar keyframe curves.
+It uses BRL.Math and Math.Vector and has no dependency on a window, renderer or clock.
+
+## Easing
+
+Pass normalised elapsed time to #Ease. For example, to move from 20 to 120 over two seconds,
+sample the position one second after the start.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local elapsed:Double = 1.0
+Local position:Double = 20 + 100 * Ease(elapsed / 2.0, EEasing.Cubic, EEaseDirection.EaseOut)
+Print position  ' 107.5
+```
+
+Time below zero returns zero and time above one returns one. Back and Elastic can overshoot
+during the interval. Bounce produces successively smaller rebounds in EaseOut mode.
+Exponential and Elastic use an exponential envelope normalised to reach both endpoints.
+
+The default direction is EaseIn. EaseOut mirrors the shape in time and value.
+EaseInOut uses the original shape in the first half and its mirror in the second.
+Linear and SmoothStep already have symmetric shapes and ignore direction.
+SmoothStep is the cubic polynomial t*t*(3-2*t). Cubic with EaseInOut uses two cubic pieces.
+
+## Custom timing
+
+#SBezierEasing takes two control points in cubic-bezier(x1, y1, x2, y2) order.
+The endpoints are always (0,0) and (1,1). Each x must be in the unit interval.
+The y values can be negative or greater than one.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local timing:SBezierEasing = New SBezierEasing(0.25, 0.1, 0.25, 1)
+Local progress:Double = timing.Evaluate(0.5) ' About 0.8024
+Local path:SCubicBezier = timing.Segment()
+Local marker:SVec2D = path.Point(timing.Parameter(0.5))
+Print marker.x + ", " + marker.y
+```
+
+Here marker.x is 0.5 and marker.y is progress. For drawing, step through the parameter
+directly with Point. For playback, Evaluate finds the parameter for a given horizontal
+coordinate first. Each sample uses scalar arithmetic without allocating an array of points.
+
+## Paths
+
+#SCubicBezier accepts four #SVec2D points without timing restrictions.
+Point and Derivative use the curve parameter directly. Use parameters from zero to one
+for the segment. Split returns the two pieces through Var arguments. At a split parameter s,
+the first piece covers 0 to s and the second covers s to 1, each reparameterised to 0..1.
+
+Use #FitBezierPath to turn ordered #SVec2D samples into connected #SCubicBezier
+segments. The tolerance is a positive distance in the same units as the samples.
+The optional third argument closes the path. The last segment then ends at the
+first sample. Supply the starting sample once or repeat it at the end.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local samples:SVec2D[] = [New SVec2D(0,0), New SVec2D(1,1), New SVec2D(2,1.5), New SVec2D(3,1)]
+Local segments:SCubicBezier[] = FitBezierPath(samples, 0.1)
+For Local segment:SCubicBezier = EachIn segments
+    Local midpoint:SVec2D = segment.Point(0.5)
+    Print midpoint.x + ", " + midpoint.y
+Next
+```
+
+Straight runs have evenly spaced controls. Smooth spans use shared tangent
+directions and least-squares handle lengths. Sharp corners may split the fit.
+The tolerance is relative to the sampled polyline. High tolerances can change
+small features and intersections. Fit each contour separately.
+
+## Keyframes
+
+#TKeyframeCurve takes a snapshot of one or more #SCurveKey values in strictly increasing
+time order. Times and values use the application's own units. By default Evaluate holds the first
+and last values outside the range. Keys returns a copy for editing.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local keys:SCurveKey[] = [New SCurveKey(0, 0, ECurveInterpolation.Hermite), New SCurveKey(2, 100, ECurveInterpolation.Step), New SCurveKey(3, 0)]
+Local curve:TKeyframeCurve = New TKeyframeCurve(keys)
+Print curve.Evaluate(1)   ' 50
+Print curve.Evaluate(2.5) ' 100
+Print curve.Evaluate(3)   ' 0
+```
+
+Each left key selects the interpolation to the next key. Linear is the default.
+Step holds the left value until the next key. StepNext jumps to the right value
+immediately after the left key, so reversing a Step segment preserves its shape.
+Both return the exact key value at each endpoint. Hermite uses the left key's outSlope
+and right key's inSlope, both measured in value units per time unit. Both default to zero,
+giving a smooth start and finish. Invalid coordinates or key ordering throw a String.
+
+## Weighted Bézier tangents
+
+The last two optional #SCurveKey arguments, inWeight and outWeight, specify the
+horizontal reach of each handle as a fraction of its neighbouring time interval.
+Both accept 0 through 1. Zero collapses the handle. The default, CURVE_DEFAULT_WEIGHT,
+is one third and retains the original Hermite evaluation. A key's weights are
+independent even when its slopes are linked.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local a:SCurveKey = New SCurveKey(0,0,ECurveInterpolation.Hermite,0,2,ECurveTangentMode.Free,0.3,0.6)
+Local b:SCurveKey = New SCurveKey(2,1,ECurveInterpolation.Linear,0,0,ECurveTangentMode.Free,0.2,0.3)
+Local track:TKeyframeCurve = New TKeyframeCurve([a,b])
+Print track.Evaluate(1)
+```
+
+The segment uses a.outWeight and b.inWeight. SegmentTo returns the cubic in time
+and value coordinates. ParameterTo maps a fraction of elapsed time to the Bézier
+parameter, including when the handles cross. Evaluate performs this mapping for you.
+ClampedAuto can limit a slope when a longer handle would otherwise overshoot.
+
+## Tangent modes
+
+The optional sixth argument to #SCurveKey sets #ECurveTangentMode. Interpolation belongs
+to the outgoing segment. The tangent mode applies to both slopes of the key.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local smooth:ECurveTangentMode = ECurveTangentMode.ClampedAuto
+Local curve:TKeyframeCurve = New TKeyframeCurve([ ..
+    New SCurveKey(0, 0, ECurveInterpolation.Hermite, 0, 0, smooth), ..
+    New SCurveKey(1, 5, ECurveInterpolation.Hermite, 0, 0, smooth), ..
+    New SCurveKey(3, 2, ECurveInterpolation.Linear, 0, 0, smooth)])
+Print curve.Evaluate(1)  ' 5
+```
+
+* Free keeps both supplied slopes independently and is the default.
+* Linked uses the supplied outgoing slope on both sides.
+* Flat sets both slopes to zero.
+* Auto takes the slope of the line through the previous and next keys.
+* ClampedAuto flattens changes of direction and constant intervals. Elsewhere
+  it takes a weighted harmonic mean of adjacent slopes, accounting for unequal
+  time intervals. Use ClampedAuto at both ends of a cubic segment to prevent overshoot.
+
+#TKeyframeCurve resolves automatic slopes when the snapshot is built. The endpoints
+use the nearest interval's slope and a lone key uses zero. Keys returns the resolved
+slopes along with the modes. Constructing a new curve recomputes automatic slopes from
+the new times and values. Linear and stepped segments ignore slopes during evaluation.
+
+## Extrapolation
+
+Pass independent #ECurveInfinity modes after the keys. The first applies before the first
+key and the second after the last. WithKeys returns a new curve retaining both modes.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Curves
+
+Local keys:SCurveKey[] = [New SCurveKey(0, 0), New SCurveKey(2, 100)]
+Local track:TKeyframeCurve = New TKeyframeCurve(keys, ECurveInfinity.Linear, ECurveInfinity.Oscillate)
+Print track.Evaluate(-1)  ' -50, extending the line
+Print track.Evaluate(3)   ' 50, travelling back towards the first key
+```
+
+* Constant holds the nearest endpoint. A lone key always holds its value.
+* Linear extends the adjacent segment with its endpoint derivative. Hermite uses the
+  first outgoing or last incoming slope. Steps have zero slope.
+* Cycle repeats the interval from its start, excluding its end. Evaluation at the
+  original last key still returns that key's exact value.
+* CycleWithOffset repeats with the last value minus the first added per cycle.
+  Negative cycle numbers subtract the same difference.
+* Oscillate reverses direction at each end, including before the first key.

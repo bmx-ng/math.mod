@@ -75,9 +75,9 @@ Type SQuatDTest Extends TTest
 		quat = New SQuatD(-1, -2, 1, -1).Normal()
 		mat = SQuatD.ToMat4(quat)
 		
-		expected:SQuatD = New SQuatD(0.37796447300922714:Double, 0.7559289460184544:Double, -0.37796447300922714:Double, 0.37796447300922714:Double)
+		expected = New SQuatD(0.37796447300922714:Double, 0.7559289460184544:Double, -0.37796447300922714:Double, 0.37796447300922714:Double)
 		
-		q2:SQuatD = SQuatD.CreateFromRotation(mat)
+		q2 = SQuatD.CreateFromRotation(mat)
 
 		assertTrue(Abs(q2.x - expected.x) <= 0.0001)
 		assertTrue(Abs(q2.y - expected.y) <= 0.0001)
@@ -109,8 +109,8 @@ Type SQuatDTest Extends TTest
 
 		quat = quat.Normal()
 
-		assertTrue(quat.Length() = 1)
-		assertTrue(quat.LengthSquared() = 1)
+		assertTrue(Abs(quat.Length() - 1.0) <= 1.0e-15)
+		assertTrue(Abs(quat.LengthSquared() - 1.0) <= 1.0e-15)
 		
 		quat = New SQuatD(0, 0, 0, 0)
 		
@@ -195,9 +195,9 @@ Type SQuatFTest Extends TTest
 		quat = New SQuatF(-1, -2, 1, -1).Normal()
 		mat = SQuatF.ToMat4(quat)
 		
-		expected:SQuatF = New SQuatF(0.37796447300922714:Float, 0.7559289460184544:Float, -0.37796447300922714:Float, 0.37796447300922714:Float)
+		expected = New SQuatF(0.37796447300922714:Float, 0.7559289460184544:Float, -0.37796447300922714:Float, 0.37796447300922714:Float)
 		
-		q2:SQuatF = SQuatF.CreateFromRotation(mat)
+		q2 = SQuatF.CreateFromRotation(mat)
 
 		assertTrue(Abs(q2.x - expected.x) <= 0.0001)
 		assertTrue(Abs(q2.y - expected.y) <= 0.0001)
@@ -245,4 +245,3 @@ Type SQuatFTest Extends TTest
 	End Method
 
 End Type
-
