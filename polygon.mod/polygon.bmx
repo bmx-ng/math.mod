@@ -21,12 +21,14 @@ bbdoc: Math/Polygons
 End Rem
 Module Math.Polygon
 
-ModuleInfo "Version: 1.03"
+ModuleInfo "Version: 1.04"
 ModuleInfo "Author: Bruce A Henderson"
 ModuleInfo "License: ISC"
 ModuleInfo "earcut - Copyright: 2015 mapbox"
 ModuleInfo "Copyright: 2023-2026 Bruce A Henderson"
 
+ModuleInfo "History: 1.04"
+ModuleInfo "History: Add open and closed path simplification"
 ModuleInfo "History: 1.03"
 ModuleInfo "History: Update to earcut 2.2.x.f36ced7"
 ModuleInfo "History: 1.02"
@@ -39,6 +41,30 @@ ModuleInfo "History: Initial Release"
 ModuleInfo "CPP_OPTS: -std=c++17"
 
 Import "common.bmx"
+Import "path_reduce.cpp"
+
+Private
+Extern "C"
+	Function bmx_polygon_simplify_path:Int(points:SVec2D Ptr, count:Int, tolerance:Double, closed:Int, output:SVec2D Ptr)
+End Extern
+Public
+
+Rem
+bbdoc: Reduces an ordered polyline or polygon using a positive distance tolerance.
+param: Finite vertices of one contour in traversal order.
+param: Positive finite distance in the same units as the vertices.
+param: True to include the closing edge from the last sample back to the first.
+returns: An ordered subset of the input vertices, without a repeated closing point for a closed path.
+about: Keeps the first point and open endpoints. Consecutive duplicate samples are
+removed. A closed path accepts a repeated start and returns it only once.
+Each returned vertex is an input sample. Process separate contours individually.
+End Rem
+Function SimplifyPath:SVec2D[](points:SVec2D[], tolerance:Double, closed:Int=False)
+	Local output:SVec2D[] = New SVec2D[points.Length]
+	Local n:Int = bmx_polygon_simplify_path(points, points.Length, tolerance, closed, output)
+	If n < 0 Then Throw "Cannot simplify path. Check finite samples, positive tolerance and path complexity."
+	Return output[..n]
+End Function
 
 Type TPolygonI
 
