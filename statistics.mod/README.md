@@ -93,3 +93,27 @@ The example gives a mean of 3 and bounds of approximately 1.037 and 4.963. Non-f
 Use `MeanConfidenceIntervals(groups, confidence)` with a `Double[][]` to calculate one interval per group in input order. Each interval has pointwise coverage. There is no adjustment for simultaneous coverage across groups. Both APIs return `Null` for an individual group with fewer than two finite observations.
 
 For externally calculated limits use `New TStatInterval(10, 8, 13)`. The three arguments are the estimate, lower bound and upper bound. Equivalently, `TStatInterval.FromErrors(10, 2, 3)` takes distances below and above the estimate. Omit the last argument for symmetric errors. Bounds must be finite and contain the estimate.
+
+## Paired observations and matrices
+
+Use `PearsonCorrelation(x, y)` to measure linear association. For several variables, pass one array per variable to `CorrelationMatrix`. Position i in each array must refer to the same observation.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Statistics
+
+Local x:Double[] = [1.0, 2.0, 3.0, 4.0]
+Local y:Double[] = [1.0, 3.0, 2.0, 4.0]
+Print PearsonCorrelation(x, y)  ' 0.8
+Local matrix:Double[][] = CorrelationMatrix([x, y])
+Print matrix[1][0]             ' 0.8
+
+Local edges:Double[] = [0.0, 2.0, 4.0]
+Local counts:Double[][] = Histogram2D(x, y, edges, edges)
+Print counts[1][1]             ' 3
+```
+
+Pearson’s r ranges from −1 to +1. It is undefined (NaN) for fewer than two usable pairs or if either variable is constant among those pairs. The matrix is symmetric. Each cell uses only observations where both variables are finite, so sample sizes can differ across cells. Unequal array lengths throw a string exception.
+
+`Histogram2D(x, y, xEdges, yEdges)` counts pairs by ascending Y bin (row), then ascending X bin (column). Supply strictly increasing boundaries for each axis. Internal boundaries belong to the next bin and the last upper boundary is included. Pairs with a non-finite or out-of-range coordinate are ignored. Each cell holds a raw count as a Double. Unequal bin widths affect the area covered by each count. The grid is limited to 1,048,576 cells.

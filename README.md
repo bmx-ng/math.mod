@@ -7,6 +7,8 @@ Mathematics modules for BlitzMax NG.
 explicit bins and calculates counts, relative frequencies and probability densities.
 It also computes sample percentiles, medians, quartiles and box plots with outlier detection. Use it for sample means, variance, standard errors and Student’s t confidence intervals too.
 
+For paired measurements, use Pearson correlations, correlation matrices and two-dimensional histograms.
+
 ## Curves and animation
 
 * [Math.Curves](curves.mod/README.md) evaluates easing functions, fits cubic
