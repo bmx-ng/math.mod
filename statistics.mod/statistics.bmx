@@ -280,4 +280,5 @@ Type THistogram
 	End Method
 End Type
 
+Include "intervals.bmx"
 Include "quantiles.bmx"

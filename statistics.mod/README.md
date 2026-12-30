@@ -67,3 +67,29 @@ The argument is a percentage from 0 to 100. Quartiles 0 through 4 correspond to 
 The interquartile range (IQR) is Q3 − Q1. The default fences lie 1.5 IQR below Q1 and above Q3. Values on a fence are included. Use `BoxPlot(3)` for wider fences, or `box.IsOutlier(value)` to test a new value against the original sample. Whiskers reach the most extreme included observations on either side, stopping at the box if no such observation extends beyond it. If the IQR is zero, all finite values differing from the common quartile are outliers.
 
 The summary retains the five sample statistics, fence and whisker positions, and sorted outliers. Use `OutlierCount()` and `Outlier(index)` for indexed access or `Outliers()` for a separate copy. See the [quantile tests](tests/quantiles.bmx) for additional cases.
+
+## Sample means and uncertainty
+
+Use `TSampleStatistics` for repeated measurements. The standard deviation describes the spread of the observations. The standard error estimates the uncertainty of the mean.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Statistics
+
+Local sample:TSampleStatistics = New TSampleStatistics([1.0, 2.0, 3.0, 4.0, 5.0])
+Local limits:TStatInterval = sample.ConfidenceInterval(0.95)
+If limits Then
+    Print "Mean " + limits.estimate
+    Print "95% interval from " + limits.lower + " to " + limits.upper
+    Print "Standard error " + sample.StandardError()
+End If
+```
+
+The example gives a mean of 3 and bounds of approximately 1.037 and 4.963. Non-finite observations are skipped. `Mean()` needs at least one observation. `SampleVariance()` divides the sum of squared deviations by n − 1. `StandardDeviation()` gives its square root and `StandardError()` divides that by √n. These three methods require at least two observations and throw a string exception for smaller samples.
+
+`ConfidenceInterval()` uses the mean plus or minus `StudentTCritical(n - 1, confidence)` times the standard error. The default confidence is 0.95. Supply a probability strictly between 0 and 1. The two-sided Student’s t interval assumes independent observations from a normal population. It estimates the population mean, not the range of future observations.
+
+Use `MeanConfidenceIntervals(groups, confidence)` with a `Double[][]` to calculate one interval per group in input order. Each interval has pointwise coverage. There is no adjustment for simultaneous coverage across groups. Both APIs return `Null` for an individual group with fewer than two finite observations.
+
+For externally calculated limits use `New TStatInterval(10, 8, 13)`. The three arguments are the estimate, lower bound and upper bound. Equivalently, `TStatInterval.FromErrors(10, 2, 3)` takes distances below and above the estimate. Omit the last argument for symmetric errors. Bounds must be finite and contain the estimate.

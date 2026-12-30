@@ -8,6 +8,40 @@ End Rem
 Type TSampleStatistics
 	Private
 	Field sorted:Double[],invalid:Int
+	Field average:Double,deviation:Double,measured:Int
+
+	' Work relative to the middle sample to preserve small deviations at a large offset.
+	Method Measure()
+		If measured Then Return
+		If Not sorted.Length Then Throw "A mean requires a finite observation"
+		Local origin:Double=sorted[sorted.Length/2]
+		If sorted[0]<0 And sorted[sorted.Length-1]>0 Then origin=0
+		Local scale:Double=Max(Abs(sorted[0]-origin),Abs(sorted[sorted.Length-1]-origin))
+		average=origin
+		If scale>0 Then
+			' Scale before squaring. Compensate the sum across mixed signs.
+			Local total:Double,correction:Double
+			For Local x:Double=EachIn sorted
+				Local term:Double=(x-origin)/scale
+				Local combined:Double=total+term
+				If Abs(total)>=Abs(term) Then
+					correction:+(total-combined)+term
+				Else
+					correction:+(term-combined)+total
+				End If
+				total=combined
+			Next
+			Local offset:Double=(total+correction)/sorted.Length
+			average=origin+scale*offset
+			Local squares:Double
+			For Local x:Double=EachIn sorted
+				Local delta:Double=(x-origin)/scale-offset
+				squares:+delta*delta
+			Next
+			deviation=scale*Sqr(squares/(sorted.Length-1))
+		End If
+		measured=True
+	End Method
 
 	Public
 	Rem
@@ -39,6 +73,50 @@ Type TSampleStatistics
 	End Rem
 	Method InvalidCount:Int()
 		Return invalid
+	End Method
+
+	Rem
+	bbdoc: Arithmetic mean of the finite observations. Requires at least one.
+	End Rem
+	Method Mean:Double()
+		Measure()
+		Return average
+	End Method
+
+	Rem
+	bbdoc: Sample variance using n minus one degrees of freedom. Requires two or more finite observations.
+	End Rem
+	Method SampleVariance:Double()
+		Local sd:Double=StandardDeviation()
+		Return sd*sd
+	End Method
+
+	Rem
+	bbdoc: Sample standard deviation using n minus one degrees of freedom.
+	End Rem
+	Method StandardDeviation:Double()
+		If sorted.Length<2 Then Throw "Sample deviation requires two finite observations"
+		Measure()
+		Return deviation
+	End Method
+
+	Rem
+	bbdoc: Standard error of the mean for independent observations.
+	End Rem
+	Method StandardError:Double()
+		Return StandardDeviation()/Sqr(sorted.Length)
+	End Method
+
+	Rem
+	bbdoc: Two-sided Student's t confidence interval for the population mean.
+	param: confidence Central probability between zero and one, default 0.95.
+	returns: A mean and its bounds, or Null for fewer than two finite observations.
+	about: Assumes independent observations from a normal population. Each interval is pointwise.
+	End Rem
+	Method ConfidenceInterval:TStatInterval(confidence:Double=0.95)
+		If Not (confidence>0 And confidence<1) Then Throw "Invalid confidence level"
+		If sorted.Length<2 Then Return Null
+		Return TStatInterval.FromErrors(Mean(),StandardError()*StudentTCritical(sorted.Length-1,confidence))
 	End Method
 
 	Rem
