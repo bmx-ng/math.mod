@@ -35,3 +35,35 @@ Automatic binning uses one interval for constant data and can reduce the count w
 `RelativeFrequency(i)` divides the count by the included sample size. `Density(i)` additionally divides by bin width. For unequal intervals, plot density so that each bar’s area represents its share of observations. Both methods return zero for empty bins.
 
 Run [the standalone checks](tests/histogram.bmx) to see boundary, precision and invalid-input examples.
+
+## Percentiles, quartiles and outliers
+
+Create a `TSampleStatistics` once when you need several statistics for the same observations. It sorts a private copy of the finite values. `SampleCount()` counts those values and `InvalidCount()` counts the excluded ones.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Statistics
+
+Local times:Double[] = [1.0, 2.0, 3.0, 4.0, 10.0]
+Local stats:TSampleStatistics = New TSampleStatistics(times)
+If stats.SampleCount() Then
+    Print stats.Median()                 ' 3
+    Print stats.Quartile(1)              ' 2
+    Print stats.InterquartileRange()     ' 2
+    Print stats.Percentile(90)           ' 7.6
+    Local box:TBoxPlotSummary = stats.BoxPlot()
+    Print box.upperFence                 ' 7
+    Print box.upperWhisker               ' 4
+    For Local value:Double = EachIn box.Outliers()
+        Print value                      ' 10
+    Next
+End If
+```
+
+Percentiles use linear interpolation at zero-based rank `(n - 1) × p / 100` (type 7).
+The argument is a percentage from 0 to 100. Quartiles 0 through 4 correspond to the minimum, Q1, median, Q3 and maximum. Direct percentile and quartile queries throw a string exception if no finite values remain. `BoxPlot()` returns Null in that case, so a missing group can be skipped.
+
+The interquartile range (IQR) is Q3 − Q1. The default fences lie 1.5 IQR below Q1 and above Q3. Values on a fence are included. Use `BoxPlot(3)` for wider fences, or `box.IsOutlier(value)` to test a new value against the original sample. Whiskers reach the most extreme included observations on either side, stopping at the box if no such observation extends beyond it. If the IQR is zero, all finite values differing from the common quartile are outliers.
+
+The summary retains the five sample statistics, fence and whisker positions, and sorted outliers. Use `OutlierCount()` and `Outlier(index)` for indexed access or `Outliers()` for a separate copy. See the [quantile tests](tests/quantiles.bmx) for additional cases.

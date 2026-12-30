@@ -5,6 +5,7 @@ Mathematics modules for BlitzMax NG.
 
 [Math.Statistics](statistics.mod/README.md) builds histograms with automatic or
 explicit bins and calculates counts, relative frequencies and probability densities.
+It also computes sample percentiles, medians, quartiles and box plots with outlier detection.
 
 ## Curves and animation
 

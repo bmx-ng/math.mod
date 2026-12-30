@@ -279,3 +279,5 @@ Type THistogram
 		Return RelativeFrequency(index)/(Edge(index+1)-Edge(index))
 	End Method
 End Type
+
+Include "quantiles.bmx"
