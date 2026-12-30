@@ -1,6 +1,11 @@
 # math.mod
 Mathematics modules for BlitzMax NG.
 
+## Statistics
+
+[Math.Statistics](statistics.mod/README.md) builds histograms with automatic or
+explicit bins and calculates counts, relative frequencies and probability densities.
+
 ## Curves and animation
 
 * [Math.Curves](curves.mod/README.md) evaluates easing functions, fits cubic
