@@ -1,6 +1,16 @@
 # math.mod
 Mathematics modules for BlitzMax NG.
 
+## Statistics
+
+[Math.Statistics](statistics.mod/README.md) builds histograms with automatic or
+explicit bins and calculates counts, relative frequencies and probability densities.
+It also computes sample percentiles, medians, quartiles and box plots with outlier detection. Use it for sample means, variance, standard errors and Student’s t confidence intervals too.
+
+For paired measurements, use Pearson correlations, correlation matrices and two-dimensional histograms.
+
+For time series, compute simple or exponential moving averages and group trades into open-high-low-close (OHLC) bars with volume.
+
 ## Curves and animation
 
 * [Math.Curves](curves.mod/README.md) evaluates easing functions, fits cubic
