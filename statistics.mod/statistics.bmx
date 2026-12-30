@@ -283,3 +283,4 @@ End Type
 Include "intervals.bmx"
 Include "quantiles.bmx"
 Include "matrix.bmx"
+Include "financial.bmx"

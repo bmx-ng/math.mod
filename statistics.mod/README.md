@@ -117,3 +117,35 @@ Print counts[1][1]             ' 3
 Pearson’s r ranges from −1 to +1. It is undefined (NaN) for fewer than two usable pairs or if either variable is constant among those pairs. The matrix is symmetric. Each cell uses only observations where both variables are finite, so sample sizes can differ across cells. Unequal array lengths throw a string exception.
 
 `Histogram2D(x, y, xEdges, yEdges)` counts pairs by ascending Y bin (row), then ascending X bin (column). Supply strictly increasing boundaries for each axis. Internal boundaries belong to the next bin and the last upper boundary is included. Pairs with a non-finite or out-of-range coordinate are ignored. Each cell holds a raw count as a Double. Unequal bin widths affect the area covered by each count. The grid is limited to 1,048,576 cells.
+
+## Moving averages and trade aggregation
+
+Use `MovingAverage` for a complete series or `TMovingAverage.Push` for observations as they arrive. Both return NaN until a full window is available. A non-finite measurement resets the window. Use `Reset()` to start an independent sequence.
+
+```blitzmax
+SuperStrict
+Framework BRL.StandardIO
+Import Math.Statistics
+
+Local measurements:Double[] = [2.0, 4.0, 6.0, 10.0]
+Local simple:Double[] = MovingAverage(measurements, 3)
+Print simple[3]  ' 6.666...
+
+Local smooth:TMovingAverage = New TMovingAverage(3, EMovingAverage.Exponential)
+For Local value:Double = EachIn measurements
+    Print smooth.Push(value)  ' NaN, NaN, 4, 7
+Next
+
+Local times:Long[] = [0:Long, 15000, 45000, 60000]
+Local prices:Double[] = [10.0, 13.0, 11.0, 12.0]
+Local quantities:Double[] = [2.0, 1.0, 5.0, 3.0]
+Local bars:TOHLCBar[] = AggregateOHLC(times, prices, 60000, quantities)
+Print bars[0].closePrice  ' 11
+Print bars[0].volume      ' 8
+```
+
+A simple moving average (SMA) weights the last n observations equally. An exponential moving average (EMA) starts with the first n observations’ mean, then uses a weight of 2/(n+1) for each new observation and the remaining weight for the previous average. Both process each observation in constant amortised time. The SMA stores up to n values and the EMA uses constant memory.
+
+`AggregateOHLC` groups trades into equal time intervals aligned to the Unix epoch. Times are non-negative milliseconds in chronological order. Trades with equal timestamps keep input order. The first trade determines the open, the last determines the close, and high and low are the extrema. A trade exactly on a boundary opens the next bar. Empty intervals are skipped. Volume sums the supplied quantities or counts the trades when quantities are omitted.
+
+To consume existing bars, construct `New TOHLCBar(timestamp, openPrice, high, low, closePrice, volume)`. Prices must be finite, with open and close inside the inclusive low-to-high range. Volume defaults to zero and must be finite and non-negative.

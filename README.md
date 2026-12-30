@@ -9,6 +9,8 @@ It also computes sample percentiles, medians, quartiles and box plots with outli
 
 For paired measurements, use Pearson correlations, correlation matrices and two-dimensional histograms.
 
+For time series, compute simple or exponential moving averages and group trades into open-high-low-close (OHLC) bars with volume.
+
 ## Curves and animation
 
 * [Math.Curves](curves.mod/README.md) evaluates easing functions, fits cubic
